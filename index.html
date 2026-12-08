@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#efe8d8" />
+  <title>姑苏 · 立体游记</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/ui.css" />
+</head>
+<body>
+  <!-- 整个屏幕就是一本摊开的书 -->
+  <canvas id="book" aria-label="姑苏立体游记，拖动书页翻阅"></canvas>
+  <div class="edges" aria-hidden="true"></div>
+
+  <nav class="tabs" id="tabs" aria-label="章节"></nav>
+  <button class="corner" id="prev" aria-label="上一页"><span>‹</span></button>
+  <button class="corner" id="next" aria-label="下一页"><span>›</span></button>
+
+  <!-- 书口工具签 -->
+  <button class="tool-tab" id="open-map" aria-label="打开游览图">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z M9 4v14 M15 6v14"/></svg><span>游览图</span>
+  </button>
+  <button class="tool-tab" id="open-passport" aria-label="打开集章册">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9z"/></svg><span>集章册</span><b id="stamp-count">0/3</b>
+  </button>
+  <button class="tool-tab" id="open-index" aria-label="打开目录">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/></svg><span>目录</span>
+  </button>
+  <div class="sheet index-sheet" id="index" hidden>
+    <div class="sheet-backdrop" data-close></div>
+    <div class="sheet-body" role="dialog" aria-label="目录"><div class="idx-list" id="idx-list"></div><button class="sheet-close" data-close aria-label="合上">合 上</button></div>
+  </div>
+  <!-- 盖章处（书页上印着虚线圈，这里是可点击区域） -->
+  <button class="stamp-spot off" id="stamp-spot" aria-label="在此盖章打卡"></button>
+
+  <!-- 框景卡上的热区：点开看实景 -->
+  <button class="view-spot off" id="view-spot" aria-label="推窗见景，查看实景照片"><span>推窗见景</span></button>
+  <sz-view id="view"></sz-view>
+  <div class="card-dots off" id="dots"></div>
+  <sz-card id="cardpost"></sz-card>
+  <sz-tips id="tips"></sz-tips>
+  <sz-map id="map"></sz-map>
+  <sz-passport id="passport"></sz-passport>
+  <sz-postcard id="postcard"></sz-postcard>
+  <sz-toast id="toast"></sz-toast>
+
+  <p class="hint" id="hint">拖动书页 · 或点页角翻页</p>
+  <div class="loading" id="loading"><span>展卷中</span></div>
+  <p class="sr-only" id="sr" aria-live="polite"></p>
+
+  <script src="vendor/spine-webgl.min.js"></script>
+  <script src="data/core.js"></script>
+  <script src="data/cards.js"></script>
+  <script src="data/img.js"></script>
+  <script src="data/items.js"></script>
+  <script src="data/photos.js"></script>
+  <script src="data/refs.js"></script>
+  <script src="data/scenes.js"></script>
+  <script src="data/spreads.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

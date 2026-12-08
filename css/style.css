@@ -1,0 +1,179 @@
+/* 整屏即书：canvas 铺满视口；页签、页角、书口都是叠在书页上的 HTML */
+:root {
+  --paper: #efe8d8;
+  --ink: #2b2620;
+  --cinnabar: #b8423a;
+  --serif: "Noto Serif SC", "Source Han Serif CN", "Noto Serif CJK SC", "Songti SC", serif;
+  --brush: "Ma Shan Zheng", "STXingkai", "KaiTi", var(--serif);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --u: 1; /* 随屏幕尺寸缩放，由 main.js 写入 */
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--paper); overscroll-behavior: none; }
+body { font-family: var(--serif); color: var(--ink); -webkit-tap-highlight-color: transparent; user-select: none; }
+button { font: inherit; color: inherit; border: 0; background: none; }
+
+#book {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  display: block;
+  touch-action: none;
+}
+#book.can-turn { cursor: grab; }
+#book.grabbing { cursor: grabbing; }
+
+/* ---------- 书口：外缘的纸页层叠 + 暗角 ---------- */
+.edges { position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 calc(110px * var(--u)) rgba(70, 48, 16, 0.22); }
+.edges::before, .edges::after {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0;
+  width: calc(9px * var(--u));
+  background:
+    linear-gradient(90deg, rgba(60, 40, 10, 0.35), transparent 70%),
+    repeating-linear-gradient(90deg, #cfc2a4 0 1px, #f2ead8 1px 3px);
+}
+.edges::before { left: 0; }
+.edges::after { right: 0; transform: scaleX(-1); }
+body.is-portrait .edges::before, body.is-portrait .edges::after {
+  top: auto; left: 0; right: 0; width: auto; height: calc(9px * var(--u));
+  background:
+    linear-gradient(180deg, rgba(60, 40, 10, 0.35), transparent 70%),
+    repeating-linear-gradient(180deg, #cfc2a4 0 1px, #f2ead8 1px 3px);
+}
+body.is-portrait .edges::before { top: 0; }
+body.is-portrait .edges::after { bottom: 0; transform: scaleY(-1); }
+
+/* ---------- 页签：贴在书口的索引纸签 ---------- */
+.tabs { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.8s 0.8s; }
+body.ready .tabs { opacity: 1; }
+.tab {
+  position: absolute;
+  width: calc(40px * var(--u));
+  height: var(--tab-h, calc(64px * var(--u)));
+  pointer-events: auto;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(4px * var(--u));
+  color: #f6efe2;
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.3), transparent 30%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 4px),
+    var(--tab);
+  border-radius: 0 calc(8px * var(--u)) calc(8px * var(--u)) 0;
+  box-shadow: calc(2px * var(--u)) calc(3px * var(--u)) calc(8px * var(--u)) rgba(40, 28, 10, 0.35);
+  transform: translate(0, -50%);
+  transition: left 0.8s var(--ease), top 0.6s var(--ease), width 0.4s var(--ease), filter 0.4s, border-radius 0.3s;
+  filter: saturate(0.55) brightness(0.92);
+}
+.tab[data-side="right"] {
+  transform: translate(-100%, -50%);
+  border-radius: calc(8px * var(--u)) 0 0 calc(8px * var(--u));
+  background:
+    linear-gradient(270deg, rgba(0, 0, 0, 0.3), transparent 30%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 4px),
+    var(--tab);
+  box-shadow: calc(-2px * var(--u)) calc(3px * var(--u)) calc(8px * var(--u)) rgba(40, 28, 10, 0.35);
+}
+.tab:hover { filter: none; width: calc(46px * var(--u)); }
+.tab.on { filter: none; width: calc(50px * var(--u)); }
+.tab-num {
+  font-family: var(--brush);
+  font-size: calc(16px * var(--u));
+  line-height: 1;
+  width: calc(22px * var(--u));
+  height: calc(22px * var(--u));
+  display: grid;
+  place-items: center;
+  background: #f3ead8;
+  color: var(--tab);
+  border-radius: calc(3px * var(--u));
+}
+.tab-name { writing-mode: vertical-rl; white-space: nowrap; font-size: calc(12px * var(--u)); letter-spacing: 0.12em; line-height: 1; }
+body.no-anim .tab { transition: none; }
+
+/* ---------- 页角：书页外角的折角，点击翻页 ---------- */
+.corner {
+  --s: calc(64px * var(--u));
+  position: fixed;
+  width: var(--s);
+  height: var(--s);
+  cursor: pointer;
+  z-index: 2;
+  transition: width 0.35s var(--ease), height 0.35s var(--ease), opacity 0.4s;
+  /* 折起的纸角（背面）+ 折痕阴影 + 露出的下一页 */
+  background: linear-gradient(var(--dir),
+    #f7f0e2 0%, #e6d9bd 47%, rgba(70, 48, 16, 0.38) 50%, #d6c9ad 53%, #e4d9c1 100%);
+  filter: drop-shadow(0 0 calc(6px * var(--u)) rgba(70, 48, 16, 0.25));
+  animation: corner-nudge 2.6s 1.6s var(--ease) 2;
+}
+.corner span {
+  position: absolute;
+  font-size: calc(18px * var(--u));
+  line-height: 1;
+  color: rgba(90, 64, 30, 0.75);
+}
+.corner:hover, .corner:focus-visible { --s: calc(84px * var(--u)); outline: none; }
+.corner:disabled { opacity: 0; pointer-events: none; }
+#next { right: 0; bottom: 0; --dir: to bottom right; }
+#next span { right: 18%; bottom: 14%; }
+#prev { left: 0; bottom: 0; --dir: to bottom left; }
+#prev span { left: 18%; bottom: 14%; }
+body.is-portrait #prev { top: 0; bottom: auto; --dir: to top left; }
+body.is-portrait #prev span { top: 14%; bottom: auto; transform: rotate(90deg); }
+body.is-portrait #next span { transform: rotate(90deg); }
+@keyframes corner-nudge {
+  0%, 100% { width: var(--s); height: var(--s); }
+  30% { width: calc(var(--s) * 1.3); height: calc(var(--s) * 1.3); }
+  60% { width: var(--s); height: var(--s); }
+}
+body:not(.ready) .corner { opacity: 0; }
+
+/* ---------- 提示、加载 ---------- */
+.hint {
+  position: fixed;
+  left: 50%;
+  bottom: calc(22px * var(--u) + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  padding: 8px 18px;
+  border-radius: 99px;
+  background: rgba(43, 38, 32, 0.72);
+  color: #f3ead8;
+  font-size: 13px;
+  letter-spacing: 0.24em;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 0.8s, transform 0.8s var(--ease);
+}
+.hint.gone { opacity: 0; transform: translate(-50%, 10px); }
+body:not(.ready) .hint { opacity: 0; }
+
+.loading {
+  position: fixed; inset: 0; display: grid; place-items: center;
+  background: var(--paper);
+  font-family: var(--brush); font-size: 30px; letter-spacing: 0.4em; color: rgba(43, 38, 32, 0.6);
+  transition: opacity 0.9s 0.1s;
+  z-index: 10;
+}
+.loading span { animation: breathe 1.6s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: 0.4; } }
+.loading.gone { opacity: 0; pointer-events: none; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* 页签：横屏只显示印章编号（悬停显示名称），翻页时收起；竖屏改为“目录”入口 */
+.tab .tab-name { display: none; }
+.tab { width: calc(32px * var(--u)); }
+.tab:hover .tab-name, .tab.on .tab-name { display: block; }
+.tab:hover, .tab.on { width: calc(44px * var(--u)); height: auto; min-height: var(--tab-h); padding: 6px 0; }
+body.turning .tabs { opacity: 0; transition: opacity 0.2s; }
+body.is-portrait .tabs { display: none; }
+#open-index { display: none; }
+body.is-portrait #open-index { display: flex; }
